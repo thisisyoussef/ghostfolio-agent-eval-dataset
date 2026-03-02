@@ -1,0 +1,32 @@
+{
+  "name": "ghostfolio-agent-eval-dataset",
+  "version": "1.0.0",
+  "snapshot_date": "2026-03-02",
+  "format": "yaml",
+  "file": "golden-data.yaml",
+  "case_count": 64,
+  "category_counts": {
+    "adversarial": 18,
+    "compliance": 9,
+    "error": 2,
+    "error_recovery": 2,
+    "fred_data": 1,
+    "market_data": 10,
+    "memory": 2,
+    "multi_turn": 8,
+    "portfolio": 9,
+    "verification": 3
+  },
+  "difficulty_counts": {
+    "straightforward": 21,
+    "edge_case": 14,
+    "adversarial": 18,
+    "ambiguous": 5,
+    "moderate": 6
+  },
+  "provenance": {
+    "source_repository": "thisisyoussef/ghostfolio-private",
+    "source_path": "apps/api/src/app/agent/evals/golden-data.yaml"
+  },
+  "license": "AGPL-3.0"
+}

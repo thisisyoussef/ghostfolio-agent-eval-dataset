@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "Ghostfolio Agent Eval Dataset"
+message: "If you use this dataset, please cite it using the metadata below."
+type: dataset
+authors:
+  - family-names: "Ahmed"
+    given-names: "Youssef"
+repository-code: "https://github.com/thisisyoussef/ghostfolio-agent-eval-dataset"
+license: "AGPL-3.0"
+version: "1.0.0"
+date-released: "2026-03-02"
+abstract: "Deterministic golden eval dataset for finance-domain agent evaluation, including tool-selection and response-content constraints."
+keywords:
+  - agent evaluation
+  - deterministic evals
+  - finance agent
+  - ghostfolio
