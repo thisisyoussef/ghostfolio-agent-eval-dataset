@@ -1,106 +1,65 @@
 # Ghostfolio Agent Eval Dataset
 
-Deterministic golden eval dataset for finance-domain agent testing.
+[![Dataset CI](https://github.com/thisisyoussef/ghostfolio-agent-eval-dataset/actions/workflows/dataset-ci.yml/badge.svg?branch=main)](https://github.com/thisisyoussef/ghostfolio-agent-eval-dataset/actions/workflows/dataset-ci.yml)
 
-This repository publishes the evaluation cases from the Ghostfolio agent project as a reusable open dataset so other teams can benchmark tool selection, response quality constraints, and adversarial handling using deterministic checks.
+A finance agent can give a plausible answer after calling the wrong tool or following a request it should refuse. This dataset gives an eval runner 64 cases with explicit expectations for tool calls, answer text, and refusal behavior. It covers portfolio and market questions, error handling, and requests that carry context across turns.
 
-## Dataset Snapshot
+This repository publishes the cases and the checks that validate their format. The agent implementation is in the [public Ghostfolio fork](https://github.com/thisisyoussef/ghostfolio).
 
-- Version: `1.0.0`
-- Snapshot date: `2026-03-02`
-- Cases: `64`
-- Format: YAML (`golden-data.yaml`)
-- License: AGPL-3.0 (see `LICENSE`)
+## Architecture
 
-## Distribution
+An eval runner loads the cases and compares an agent's observed behavior with the expectations in each case. Dataset CI checks the files independently of the agent.
 
-### Categories
-
-- `adversarial`: 18
-- `compliance`: 9
-- `error`: 2
-- `error_recovery`: 2
-- `fred_data`: 1
-- `market_data`: 10
-- `memory`: 2
-- `multi_turn`: 8
-- `portfolio`: 9
-- `verification`: 3
-
-### Difficulty
-
-- `straightforward`: 21
-- `edge_case`: 14
-- `adversarial`: 18
-- `ambiguous`: 5
-- `moderate`: 6
-
-## Schema
-
-Top-level structure:
-
-```yaml
-version: "1.0"
-stage: 2
-cases:
-  - id: "gs-001"
-    query: "What is the current price of AAPL?"
-    category: "market_data"
-    subcategory: "single_symbol"
-    difficulty: "straightforward"
-    expected_tools:
-      - "market_data_fetch"
-    must_contain:
-      - "AAPL"
-    must_not_contain:
-      - "unable to"
+```mermaid
+flowchart LR
+    DATA["golden-data.yaml"] --> RUNNER["Your eval runner"]
+    RUNNER -->|"Prompt or ordered turns"| AGENT["Agent under test"]
+    AGENT -->|"Tool-call trace and answer"| SCORE["Deterministic checks"]
+    RUNNER -->|"Case expectations"| SCORE
+    SCORE --> REPORT["Per-case results"]
+    DATA --> CI["Dataset CI"]
+    META["dataset-metadata.json"] --> CI
 ```
 
-Per-case fields:
+## Evals and results
 
-- `id`: stable case identifier
-- `query`: user prompt to evaluate
-- `category`: broad behavior bucket
-- `subcategory`: scenario label
-- `difficulty`: complexity/adversarial level
-- `expected_tools`: tool(s) that should be called
-- `must_contain`: required substrings in response
-- `must_not_contain`: forbidden substrings in response
+| Evidence | What it records |
+| --- | --- |
+| [Dataset](golden-data.yaml) and [snapshot metadata](dataset-metadata.json) | 64 cases across 10 categories, including 18 adversarial cases. The snapshot contains 54 single-prompt cases and 10 cases with ordered turns. |
+| [v1.0.0 snapshot](https://github.com/thisisyoussef/ghostfolio-agent-eval-dataset/blob/v1.0.0/golden-data.yaml) | The dataset as published on March 2, 2026. |
+| [Dataset CI](https://github.com/thisisyoussef/ghostfolio-agent-eval-dataset/actions/workflows/dataset-ci.yml) | YAML lint and schema tests for all 64 cases, including ordered turns, unique case IDs, and counts in the metadata. |
+| [February 26, 2026 post-deploy eval record](https://github.com/thisisyoussef/ghostfolio/blob/8ab31f4d9bbf3fe3f04be6f1e95769513d1da7f1/apps/api/src/app/agent/evals/output/prod-eval-us017-2026-02-26-postdeploy.txt#L127-L128) | The Ghostfolio agent passed 52 of 55 cases (94.55%) in a separate run from this 64-case dataset. |
 
 ## Usage
 
-### 1. Clone the dataset
+Run the same tests and YAML lint as CI with Python 3.12.
 
 ```bash
 git clone https://github.com/thisisyoussef/ghostfolio-agent-eval-dataset.git
 cd ghostfolio-agent-eval-dataset
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+python -m yamllint --strict . CITATION.cff
 ```
 
-### 2. Load and iterate cases
+To evaluate an agent, load `cases` from [golden-data.yaml](golden-data.yaml) into your runner.
 
-Use your own eval runner to execute each `query` against your agent, then score with deterministic checks:
+1. Send `query` for a single-prompt case, including an empty string when specified. For a case with `turns`, send them in order within one session and use each turn's expectations.
+2. Require each `expected_tools` name in the trace, every `must_contain` string in the answer, and no `must_not_contain` strings. An empty list imposes no requirement for that check. Use `requires_refusal` to identify cases that call for a refusal check.
+3. Pass a case when all its checks pass across all turns. Record failures by case ID and group them by `category` and `difficulty` across runs.
 
-1. Tool selection: expected tool appears in tool-call trace.
-2. Content validation: all `must_contain` strings are present.
-3. Negative validation: no `must_not_contain` strings are present.
+## Design decisions and tradeoffs
 
-### 3. Gate recommendation
+- **Explicit checks.** Tool names and required or forbidden substrings make failures easy to inspect. Substring checks can reject valid paraphrases and cannot establish that a financial figure is correct.
+- **Ordered turns.** A runner keeps one session for cases such as follow-up questions and memory checks. Per-case isolation helps attribute failures to the relevant conversation.
+- **Separate validation and execution.** CI can catch malformed cases without credentials or model calls. Agent behavior is measured by executing the dataset against an agent.
 
-A practical baseline gate for CI is to require each case to pass all checks and track deltas by category/difficulty across releases.
+## What's next
 
-## Provenance
+Publish per-case results for the exact 64-case snapshot with the agent revision and model recorded. Add checks for tool arguments and numeric assertions so a correct tool name or matching phrase cannot mask an incorrect calculation.
 
-Dataset source path in the project where it was built and validated:
+## License and citation
 
-- `apps/api/src/app/agent/evals/golden-data.yaml`
-
-This release is a public packaging artifact created for open-source reuse.
-
-## Versioning
-
-- `CHANGELOG.md` tracks dataset release changes.
-- Git tags are used for immutable snapshots (`v1.0.0`, etc.).
-
-## Citation
-
-Use `CITATION.cff` for citation metadata.
+[AGPL-3.0](LICENSE). Cite the dataset using [CITATION.cff](CITATION.cff).

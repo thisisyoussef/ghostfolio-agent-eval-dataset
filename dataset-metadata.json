@@ -25,7 +25,6 @@
     "moderate": 6
   },
   "provenance": {
-    "source_repository": "thisisyoussef/ghostfolio-private",
     "source_path": "apps/api/src/app/agent/evals/golden-data.yaml"
   },
   "license": "AGPL-3.0"
